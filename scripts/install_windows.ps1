@@ -62,7 +62,7 @@ Remove-VenvIfRequested
 if (-not (Test-Path .venv\Scripts\python.exe)) {
     Write-Host "Erstelle virtuelle Umgebung mit Python $pythonVersion"
     Invoke-Python -PythonCmd $pythonCmd -Args @('-m', 'venv', '.venv')
-}
+
 
 .\.venv\Scripts\Activate.ps1
 
