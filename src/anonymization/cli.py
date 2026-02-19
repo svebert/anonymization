@@ -23,6 +23,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="PII-Anonymisierungsbenchmark")
     parser.add_argument("--texts", type=int, default=250, help="Anzahl generierter Texte")
     parser.add_argument("--json", action="store_true", help="JSON statt Tabelle")
+    parser.add_argument(
+        "--gpu",
+        choices=["auto", "on", "off"],
+        default="auto",
+        help="GPU-Nutzung steuern: auto (ENV), on (erzwingen), off (deaktivieren)",
+    )
     args = parser.parse_args()
 
     print("== Engine Probe ==")
@@ -31,7 +37,7 @@ def main() -> None:
         gpu = "GPU" if info.supports_gpu else "CPU"
         print(f"[{status}] {info.name:15s} ({gpu}) - {info.reason}")
 
-    engines = build_available_engines()
+    engines = build_available_engines(gpu_mode=args.gpu)
     if not engines:
         print("Keine Engine verfügbar.")
         return

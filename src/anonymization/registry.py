@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from anonymization.engines.base import AnonymizationEngine, EngineInfo
 from anonymization.engines.external_engine import PhilterEngine, TideEngine
 from anonymization.engines.flair_engine import FlairEngine
@@ -26,14 +28,28 @@ def probe_engines() -> list[EngineInfo]:
     return get_engine_infos()
 
 
-def build_available_engines() -> list[AnonymizationEngine]:
+def _resolve_gpu_preference(gpu_mode: str) -> bool:
+    if gpu_mode == "on":
+        return True
+    if gpu_mode == "off":
+        return False
+    env_value = os.getenv("ANONYMIZATION_USE_GPU", "").strip().lower()
+    return env_value in {"1", "true", "yes", "on"}
+
+
+def build_available_engines(gpu_mode: str = "auto") -> list[AnonymizationEngine]:
     engines: list[AnonymizationEngine] = []
+    use_gpu = _resolve_gpu_preference(gpu_mode)
+
     for name, engine_type in ENGINE_TYPES.items():
         info = engine_type.info()
         if not info.available:
             continue
         try:
-            engines.append(engine_type())
+            if engine_type in {SpacyEngine, FlairEngine, PresidioEngine}:
+                engines.append(engine_type(use_gpu=use_gpu))
+            else:
+                engines.append(engine_type())
         except Exception as exc:
             print(f"[WARN] Engine {name} konnte nicht initialisiert werden: {exc}")
     return engines

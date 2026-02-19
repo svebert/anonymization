@@ -7,18 +7,34 @@ from anonymization.models import AnonymizationResult, EntitySpan
 class PresidioEngine(AnonymizationEngine):
     name = "presidio"
 
-    def __init__(self) -> None:
+    def __init__(self, use_gpu: bool = False) -> None:
         from presidio_analyzer import AnalyzerEngine
+        from presidio_analyzer.nlp_engine import NlpEngineProvider
         from presidio_anonymizer import AnonymizerEngine
 
-        self._analyzer = AnalyzerEngine(supported_languages=["de", "en"])
+        nlp_configuration = {
+            "nlp_engine_name": "spacy",
+            "models": [
+                {"lang_code": "de", "model_name": "de_core_news_sm"},
+                {"lang_code": "en", "model_name": "en_core_web_sm"},
+            ],
+        }
+
+        if use_gpu:
+            import spacy
+
+            spacy.prefer_gpu()
+
+        provider = NlpEngineProvider(nlp_configuration=nlp_configuration)
+        nlp_engine = provider.create_engine()
+        self._analyzer = AnalyzerEngine(nlp_engine=nlp_engine, supported_languages=["de", "en"])
         self._anonymizer = AnonymizerEngine()
 
     def anonymize(self, text: str) -> AnonymizationResult:
         try:
             results = self._analyzer.analyze(text=text, language="de")
-        except ValueError:
-            # Presidio ships mostly EN recognizers by default; fallback avoids benchmark crashes.
+        except (ValueError, KeyError):
+            # Fallback to EN if DE model/recognizers are not available.
             results = self._analyzer.analyze(text=text, language="en")
         entities = [
             EntitySpan(start=r.start, end=r.end, label=r.entity_type, text=text[r.start : r.end])
@@ -33,12 +49,15 @@ class PresidioEngine(AnonymizationEngine):
             import presidio_analyzer  # noqa: F401
             import presidio_anonymizer  # noqa: F401
 
+            import spacy
+
             return EngineInfo(
                 name=PresidioEngine.name,
                 available=True,
                 reason=(
-                    "Presidio importierbar; verwendet DE falls verfügbar, sonst Fallback auf EN-Recognizer"
+                    "Presidio importierbar; nutzt spaCy-Modelle für DE/EN (Fallback auf EN bei fehlender DE-Unterstützung)"
                 ),
+                supports_gpu=spacy.prefer_gpu(),
             )
         except Exception as exc:
             return EngineInfo(name=PresidioEngine.name, available=False, reason=str(exc))

@@ -53,6 +53,7 @@ pip install -e .[dev]
 # optional:
 pip install -e .[spacy,flair,presidio]
 python -m spacy download de_core_news_sm
+python -m spacy download en_core_web_sm  # für Presidio EN-Fallback
 ```
 
 Optional Docker-Engines starten (Tide + Philter):
@@ -87,6 +88,7 @@ Damit lassen sie sich robust per Regex finden.
 
 ```bash
 python -m anonymization.cli --texts 250
+python -m anonymization.cli --texts 250 --gpu on
 ```
 
 JSON-Ausgabe:
@@ -104,6 +106,15 @@ Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofer
 
 ## Hinweise zu Windows/CPU/GPU
 
-- Der Code läuft CPU-only ohne GPU-Abhängigkeit.
-- GPU ist optional und wird im Info-Status gemeldet (z. B. Flair via Torch CUDA).
-- Das Interface ist engine-agnostisch und kann GPU-fähige Backends nutzen, sobald installiert/konfiguriert.
+- Standardmäßig läuft alles auf CPU.
+- GPU kann aktiviert werden mit `--gpu on` oder über `ANONYMIZATION_USE_GPU=1` (bei `--gpu auto`).
+- `spacy_de` und `presidio` nutzen bei aktivierter GPU `spacy.prefer_gpu()`.
+- `flair_ner_de` nutzt bei aktivierter GPU automatisch `cuda:0`, wenn CUDA via PyTorch verfügbar ist.
+- Für eine NVIDIA GTX 1060 brauchst du ein CUDA-fähiges PyTorch-Build. Beispiel (Windows):
+
+```powershell
+pip install --index-url https://download.pytorch.org/whl/cu121 torch torchvision torchaudio
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+Wenn `torch.cuda.is_available()` `False` liefert, prüfe NVIDIA-Treiber und ob die installierte Torch-Version zu deiner CUDA-Laufzeit passt.
