@@ -1,20 +1,11 @@
 from __future__ import annotations
 
-from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask
+from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask, normalize_entities
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
 class PresidioEngine(AnonymizationEngine):
     name = "presidio"
-    ENTITY_LABEL_MAPPING = {
-        "PERSON": "PERSON",
-        "LOCATION": "ADDRESS",
-        "DATE_TIME": "DATE",
-        "ORGANIZATION": "ORG",
-        "PHONE_NUMBER": "PHONE",
-        "EMAIL_ADDRESS": "EMAIL",
-        "IBAN_CODE": "IBAN",
-    }
 
     def __init__(self, use_gpu: bool = False) -> None:
         from presidio_analyzer import AnalyzerEngine
@@ -48,11 +39,12 @@ class PresidioEngine(AnonymizationEngine):
             EntitySpan(
                 start=r.start,
                 end=r.end,
-                label=self.ENTITY_LABEL_MAPPING.get(r.entity_type, r.entity_type),
+                label=r.entity_type,
                 text=text[r.start : r.end],
             )
             for r in results
         ]
+        entities = normalize_entities(entities)
         return AnonymizationResult(text, apply_mask(text, entities), entities, self.name)
 
     @staticmethod
