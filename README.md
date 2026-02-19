@@ -79,6 +79,7 @@ make engines-up
 - Deutsche Testdaten mit typischen und "exotischeren" Namen/Straßen.
 - Erweiterbar über lokale Wortlisten oder URL-Korpus (`extra_wordlist_path`, `extra_wordlist_url`).
 - Enthält Labels: `PERSON`, `EMAIL`, `PHONE`, `ADDRESS`, `DATE`, `ORG`, `IBAN`, `INSURANCE_ID`.
+- Engine-spezifische NER-Labels (z. B. `PER`, `LOC`, `DATE_TIME`) werden auf Framework-Labels normalisiert, damit alle Engines dieselben Platzhalter erzeugen.
 
 ## Platzhalter-Format
 

@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask
+from anonymization.engines.base import (
+    AnonymizationEngine,
+    EngineInfo,
+    apply_mask,
+    enrich_with_common_patterns,
+    normalize_entities,
+)
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
@@ -19,6 +25,8 @@ class SpacyEngine(AnonymizationEngine):
     def anonymize(self, text: str) -> AnonymizationResult:
         doc = self._nlp(text)
         entities = [EntitySpan(start=e.start_char, end=e.end_char, label=e.label_, text=e.text) for e in doc.ents]
+        entities = normalize_entities(entities)
+        entities = enrich_with_common_patterns(text, entities)
         return AnonymizationResult(text, apply_mask(text, entities), entities, self.name)
 
     @staticmethod

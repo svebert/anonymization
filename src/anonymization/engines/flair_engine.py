@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask
+from anonymization.engines.base import (
+    AnonymizationEngine,
+    EngineInfo,
+    apply_mask,
+    enrich_with_common_patterns,
+    normalize_entities,
+)
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
@@ -28,6 +34,8 @@ class FlairEngine(AnonymizationEngine):
             EntitySpan(start=span.start_position, end=span.end_position, label=span.tag, text=span.text)
             for span in sentence.get_spans("ner")
         ]
+        entities = normalize_entities(entities)
+        entities = enrich_with_common_patterns(text, entities)
         return AnonymizationResult(text, apply_mask(text, entities), entities, self.name)
 
     @staticmethod
