@@ -24,12 +24,24 @@ function Get-PythonCommand {
     throw 'Kein Python gefunden. Installiere Python 3.10+ und stelle sicher, dass py oder python in PATH ist.'
 }
 
-function Invoke-Python([hashtable]$PythonCmd, [string[]]$Args) {
-    & $PythonCmd.Exe @($PythonCmd.PrefixArgs + $Args)
+function Invoke-Python([hashtable]$PythonCmd, [string[]]$PythonArgs) {
+    $allArgs = @($PythonCmd.PrefixArgs + $PythonArgs)
+    $output = & $PythonCmd.Exe @allArgs
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python-Aufruf fehlgeschlagen: $($PythonCmd.Exe) $($allArgs -join ' ')"
+    }
+
+    return $output
 }
 
 function Get-PythonVersion([hashtable]$PythonCmd) {
-    $version = (Invoke-Python -PythonCmd $PythonCmd -Args @('-c', "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")).Trim()
+    $versionOutput = Invoke-Python -PythonCmd $PythonCmd -PythonArgs @('-c', "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
+    if ($null -eq $versionOutput) {
+        throw 'Konnte Python-Version nicht ermitteln (keine Ausgabe).'
+    }
+
+    $version = ($versionOutput | Select-Object -First 1).ToString().Trim()
     if (-not $version) {
         throw 'Konnte Python-Version nicht ermitteln.'
     }
@@ -61,7 +73,7 @@ Remove-VenvIfRequested
 
 if (-not (Test-Path .venv\Scripts\python.exe)) {
     Write-Host "Erstelle virtuelle Umgebung mit Python $pythonVersion"
-    Invoke-Python -PythonCmd $pythonCmd -Args @('-m', 'venv', '.venv')
+    Invoke-Python -PythonCmd $pythonCmd -PythonArgs @('-m', 'venv', '.venv')
 }
 
 .\.venv\Scripts\Activate.ps1
