@@ -34,3 +34,24 @@ def test_enrich_skips_overlapping_matches() -> None:
 
     phones = [e for e in enriched if e.label == "PHONE"]
     assert len(phones) == 1
+
+
+def test_enrich_prefers_date_for_numeric_date_strings() -> None:
+    text = "Termin: 01/01/2024"
+
+    enriched = enrich_with_common_patterns(text, [])
+
+    date_matches = [e for e in enriched if e.label == "DATE"]
+    phone_matches = [e for e in enriched if e.label == "PHONE"]
+    assert len(date_matches) == 1
+    assert not phone_matches
+
+
+def test_enrich_detects_us_style_and_iso_dates() -> None:
+    text = "US: 12-31-2024, ISO: 2024-12-31"
+
+    enriched = enrich_with_common_patterns(text, [])
+
+    dates = [e.text for e in enriched if e.label == "DATE"]
+    assert "12-31-2024" in dates
+    assert "2024-12-31" in dates
