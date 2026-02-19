@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask, normalize_entities
+from anonymization.engines.gpu_support import detect_thinc_gpu_support
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
@@ -51,15 +52,13 @@ class PresidioEngine(AnonymizationEngine):
     def info() -> EngineInfo:
         try:
             import presidio_analyzer  # noqa: F401
-            from thinc.util import has_gpu
-
             return EngineInfo(
                 name=PresidioEngine.name,
                 available=True,
                 reason=(
                     "Presidio importierbar; nutzt spaCy-Modelle für DE/EN (Fallback auf EN bei fehlender DE-Unterstützung)"
                 ),
-                supports_gpu=has_gpu(),
+                supports_gpu=detect_thinc_gpu_support(),
             )
         except Exception as exc:
             return EngineInfo(name=PresidioEngine.name, available=False, reason=str(exc))
