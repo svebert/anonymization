@@ -102,6 +102,7 @@ Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofer
 ## Metriken
 
 - `runtime_sec`: Gesamtzeit pro Engine für alle Texte
+- `runtime_per_text_ms`: Normierte Laufzeit in Millisekunden pro Text
 - `precision`, `recall`, `f1`: Entity-Span-Matching gegen Generator-Goldstandard
 
 ## Hinweise zu Windows/CPU/GPU
@@ -110,6 +111,7 @@ Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofer
 - GPU kann aktiviert werden mit `--gpu on` oder über `ANONYMIZATION_USE_GPU=1` (bei `--gpu auto`).
 - `spacy_de` und `presidio` nutzen bei aktivierter GPU `spacy.prefer_gpu()`.
 - `flair_ner_de` nutzt bei aktivierter GPU automatisch `cuda:0`, wenn CUDA via PyTorch verfügbar ist.
+- Wenn `--gpu on` gesetzt ist, aber eine Engine keine GPU verwenden kann, wird explizit ein Warnhinweis geloggt und auf CPU zurückgefallen.
 - Für eine NVIDIA GTX 1060 brauchst du ein CUDA-fähiges PyTorch-Build. Beispiel (Windows):
 
 ```powershell

@@ -12,8 +12,8 @@ class SpacyEngine(AnonymizationEngine):
         import spacy
 
         self._model_name = model
-        if use_gpu:
-            spacy.prefer_gpu()
+        if use_gpu and not spacy.prefer_gpu():
+            print("[WARN] spaCy GPU angefordert, aber keine kompatible GPU/CuPy-Umgebung gefunden. Nutze CPU.")
         self._nlp = spacy.load(self._model_name)
 
     def anonymize(self, text: str) -> AnonymizationResult:

@@ -41,10 +41,14 @@ def build_available_engines(gpu_mode: str = "auto") -> list[AnonymizationEngine]
     engines: list[AnonymizationEngine] = []
     use_gpu = _resolve_gpu_preference(gpu_mode)
 
+    gpu_aware_engines = {SpacyEngine.name, FlairEngine.name, PresidioEngine.name}
+
     for name, engine_type in ENGINE_TYPES.items():
         info = engine_type.info()
         if not info.available:
             continue
+        if use_gpu and name in gpu_aware_engines and not info.supports_gpu:
+            print(f"[WARN] --gpu on aktiv, aber Engine {name} kann hier keine GPU nutzen; nutze CPU.")
         try:
             if engine_type in {SpacyEngine, FlairEngine, PresidioEngine}:
                 engines.append(engine_type(use_gpu=use_gpu))

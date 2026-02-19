@@ -23,7 +23,8 @@ class PresidioEngine(AnonymizationEngine):
         if use_gpu:
             import spacy
 
-            spacy.prefer_gpu()
+            if not spacy.prefer_gpu():
+                print("[WARN] Presidio/spaCy GPU angefordert, aber keine kompatible GPU/CuPy-Umgebung gefunden. Nutze CPU.")
 
         provider = NlpEngineProvider(nlp_configuration=nlp_configuration)
         nlp_engine = provider.create_engine()

@@ -31,7 +31,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    print("== Engine Probe ==")
+    print(f"== Engine Probe (gpu={args.gpu}) ==")
     for info in probe_engines():
         status = "OK" if info.available else "SKIP"
         gpu = "GPU" if info.supports_gpu else "CPU"
@@ -50,9 +50,12 @@ def main() -> None:
         return
 
     print("\n== Results ==")
-    print(f"{'engine':16s} {'runtime_s':>10s} {'precision':>10s} {'recall':>10s} {'f1':>10s}")
+    print(f"{'engine':16s} {'runtime_s':>10s} {'ms/text':>10s} {'precision':>10s} {'recall':>10s} {'f1':>10s}")
     for row in rows:
-        print(f"{row.engine:16s} {row.runtime_sec:10.3f} {row.precision:10.3f} {row.recall:10.3f} {row.f1:10.3f}")
+        print(
+            f"{row.engine:16s} {row.runtime_sec:10.3f} {row.runtime_per_text_ms:10.2f}"
+            f" {row.precision:10.3f} {row.recall:10.3f} {row.f1:10.3f}"
+        )
 
 
 if __name__ == "__main__":
