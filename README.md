@@ -36,12 +36,16 @@ Der Framework-Adapter ist enthalten für:
 
 ```bash
 ./scripts/install_linux.sh
+# optional mit GPU-Paketen (spaCy + Flair/PyTorch):
+INSTALL_GPU=1 TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121 ./scripts/install_linux.sh
 ```
 
 ### Schnellstart Windows (PowerShell)
 
 ```powershell
 ./scripts/install_windows.ps1
+# optional mit GPU-Paketen (spaCy + Flair/PyTorch):
+$env:INSTALL_GPU='1'; $env:TORCH_CUDA_INDEX_URL='https://download.pytorch.org/whl/cu121'; ./scripts/install_windows.ps1
 ```
 
 ### Manuell
@@ -109,14 +113,37 @@ Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofer
 
 - Standardmäßig läuft alles auf CPU.
 - GPU kann aktiviert werden mit `--gpu on` oder über `ANONYMIZATION_USE_GPU=1` (bei `--gpu auto`).
-- `spacy_de` und `presidio` nutzen bei aktivierter GPU `spacy.prefer_gpu()`.
-- `flair_ner_de` nutzt bei aktivierter GPU automatisch `cuda:0`, wenn CUDA via PyTorch verfügbar ist.
+- `spacy_de` und `presidio` nutzen bei aktivierter GPU `spacy.prefer_gpu()` (dafür muss CuPy zur CUDA-Version passen).
+- `flair_ner_de` nutzt bei aktivierter GPU automatisch `cuda:0`, wenn CUDA via PyTorch verfügbar ist (`torch.cuda.is_available() == True`).
 - Wenn `--gpu on` gesetzt ist, aber eine Engine keine GPU verwenden kann, wird explizit ein Warnhinweis geloggt und auf CPU zurückgefallen.
-- Für eine NVIDIA GTX 1060 brauchst du ein CUDA-fähiges PyTorch-Build. Beispiel (Windows):
+
+### GPU-Aktivierung für spaCy (CuPy)
+
+Für spaCy-GPU wird ein passendes CuPy-Paket benötigt (je nach CUDA-Major-Version):
+
+```bash
+# CUDA 12.x
+pip install cupy-cuda12x
+# oder CUDA 11.x
+pip install cupy-cuda11x
+python -c "import spacy; import cupy; ok=spacy.prefer_gpu(); print('spacy.prefer_gpu()=', ok); print('CuPy=', cupy.__version__)"
+```
+
+Wenn `spacy.prefer_gpu()` `False` bleibt, passen i. d. R. CUDA-Treiber, CuPy-Build und installierte CUDA-Runtime nicht zueinander.
+
+### GPU-Aktivierung für Flair (PyTorch/CUDA)
+
+Flair verwendet PyTorch; entscheidend ist also ein CUDA-fähiges Torch-Build. Beispiel (Windows/Linux, CUDA 12.1 Wheels):
 
 ```powershell
 pip install --index-url https://download.pytorch.org/whl/cu121 torch torchvision torchaudio
 python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
 
-Wenn `torch.cuda.is_available()` `False` liefert, prüfe NVIDIA-Treiber und ob die installierte Torch-Version zu deiner CUDA-Laufzeit passt.
+Zusatzcheck für Flair:
+
+```bash
+python -c "import torch; from flair import device; print('cuda:', torch.cuda.is_available()); print('flair device:', device)"
+```
+
+Wenn `torch.cuda.is_available()` `False` liefert, prüfe NVIDIA-Treiber, CUDA-Toolkit/Runtime und ob die installierte Torch-Version zur CUDA-Version passt.
