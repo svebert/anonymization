@@ -58,6 +58,27 @@ function Ensure-MinimumPythonVersion([string]$Version) {
     }
 }
 
+
+function Initialize-CudaPath {
+    if ($env:CUDA_PATH) {
+        Write-Host "CUDA_PATH bereits gesetzt: $env:CUDA_PATH"
+        return
+    }
+
+    if (Get-Command nvcc -ErrorAction SilentlyContinue) {
+        $nvccPath = (Get-Command nvcc).Source
+        $cudaBin = Split-Path -Parent $nvccPath
+        $cudaRoot = Split-Path -Parent $cudaBin
+        if (Test-Path $cudaRoot) {
+            $env:CUDA_PATH = $cudaRoot
+            Write-Host "CUDA_PATH automatisch gesetzt auf: $env:CUDA_PATH"
+            return
+        }
+    }
+
+    Write-Host 'Hinweis: CUDA_PATH ist nicht gesetzt. Wenn CuPy/spaCy GPU nicht startet, setze CUDA_PATH auf deinen CUDA-Installationsordner (z. B. C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.1).'
+}
+
 function Remove-VenvIfRequested {
     if ((Test-Path .venv) -and ($env:FORCE_RECREATE_VENV -eq '1')) {
         Write-Host 'FORCE_RECREATE_VENV=1 erkannt: entferne bestehende .venv'
@@ -81,6 +102,9 @@ if (-not (Test-Path .venv\Scripts\python.exe)) {
 python -m pip install --upgrade pip setuptools wheel
 pip install -e '.[dev,spacy,flair,presidio]'
 python -m spacy download de_core_news_sm
+python -m spacy download en_core_web_sm
+
+Initialize-CudaPath
 
 if ($env:INSTALL_GPU -eq '1') {
     Write-Host 'INSTALL_GPU=1 erkannt: installiere optionale GPU-Abhängigkeiten'
@@ -90,8 +114,8 @@ if ($env:INSTALL_GPU -eq '1') {
     pip install $cupyPackage
     pip install --upgrade --index-url $torchIndexUrl torch torchvision torchaudio
 
-    python -c "import spacy; ok=spacy.prefer_gpu(); print('spacy.prefer_gpu()=', ok)"
-    python -c "import torch; print('torch.cuda.is_available()=', torch.cuda.is_available()); print('device_count=', torch.cuda.device_count())"
+    python -c "import spacy, warnings; warnings.filterwarnings('ignore', message='CUDA path could not be detected'); ok=spacy.prefer_gpu(); print('spacy.prefer_gpu()=', ok)"
+    python -c "import torch; print('torch.cuda.is_available()=', torch.cuda.is_available()); print('device_count=', torch.cuda.device_count()); print('device0=', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'n/a')"
 }
 
 Write-Host "Installation abgeschlossen. Benchmark mit: `$env:PYTHONPATH='src'; python -m anonymization.cli --texts 250"

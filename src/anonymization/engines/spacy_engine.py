@@ -7,6 +7,7 @@ from anonymization.engines.base import (
     enrich_with_common_patterns,
     normalize_entities,
 )
+from anonymization.engines.gpu_support import detect_thinc_gpu_support
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
@@ -33,14 +34,13 @@ class SpacyEngine(AnonymizationEngine):
     def info() -> EngineInfo:
         try:
             import spacy
-            from thinc.util import has_gpu
 
             spacy.load(SpacyEngine.MODEL_NAME)
             return EngineInfo(
                 name=SpacyEngine.name,
                 available=True,
                 reason=f"spaCy + {SpacyEngine.MODEL_NAME} verfügbar",
-                supports_gpu=has_gpu(),
+                supports_gpu=detect_thinc_gpu_support(),
             )
         except Exception as exc:
             return EngineInfo(name=SpacyEngine.name, available=False, reason=str(exc))
