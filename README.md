@@ -84,18 +84,54 @@ Anonymisierte Treffer werden explizit dekoriert als:
 
 Damit lassen sie sich robust per Regex finden.
 
-## Benchmark ausführen
+## CLI nutzen (Benchmark + eigener Text)
+
+### Benchmark ausführen
 
 ```bash
 python -m anonymization.cli --texts 250
 python -m anonymization.cli --texts 250 --gpu on
 ```
 
-JSON-Ausgabe:
+Nur eine bestimmte Engine benchmarken:
+
+```bash
+python -m anonymization.cli --texts 250 --engine regex_baseline
+```
+
+JSON-Ausgabe der aggregierten Metriken:
 
 ```bash
 python -m anonymization.cli --texts 250 --json
 ```
+
+Optionales detailliertes Benchmark-Resultfile (pro Engine inkl. Input-Text, anonymisiertem Text und Precision/Recall/F1 je Sample):
+
+```bash
+python -m anonymization.cli --texts 250 --benchmark-resultfile benchmark_details.json
+```
+
+### Eigenen Text anonymisieren (ohne Benchmark)
+
+Eigenen Text direkt per Argument über **alle verfügbaren Engines** laufen lassen:
+
+```bash
+python -m anonymization.cli --text "Max Mustermann, max@example.com, +49 30 123456"
+```
+
+Eigenen Text nur über **eine bestimmte Engine** laufen lassen:
+
+```bash
+python -m anonymization.cli --engine regex_baseline --text "Max Mustermann, max@example.com"
+```
+
+Input/Output per Datei:
+
+```bash
+python -m anonymization.cli --engine regex_baseline --textfile-in input.txt --textfile-out output.txt
+```
+
+Wenn kein `--engine` gesetzt ist und mehrere Engines aktiv sind, schreibt `--textfile-out` eine JSON-Datei mit den Ergebnissen aller Engines.
 
 Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofern du das Paket wie oben mit `pip install -e .[dev]` (optional mit Extras) installiert hast.
 
