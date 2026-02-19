@@ -13,6 +13,7 @@ from anonymization.textgen import GermanPIITextGenerator
 class EngineMetrics:
     engine: str
     runtime_sec: float
+    runtime_per_text_ms: float
     texts: int
     precision: float
     recall: float
@@ -81,6 +82,7 @@ def run_performance_benchmark(
             EngineMetrics(
                 engine=engine.name,
                 runtime_sec=runtime,
+                runtime_per_text_ms=(runtime / n_texts * 1000) if n_texts else 0.0,
                 texts=n_texts,
                 precision=p_sum / n_texts,
                 recall=r_sum / n_texts,

@@ -9,6 +9,7 @@ def test_benchmark_runs_for_single_engine() -> None:
     assert len(rows) == 1
     assert rows[0].texts == 5
     assert rows[0].runtime_sec >= 0
+    assert rows[0].runtime_per_text_ms >= 0
     assert 0 <= rows[0].precision <= 1
     assert 0 <= rows[0].recall <= 1
     assert 0 <= rows[0].f1 <= 1

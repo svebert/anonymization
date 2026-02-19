@@ -13,8 +13,11 @@ class FlairEngine(AnonymizationEngine):
         from flair.data import Sentence
         from flair.models import SequenceTagger
 
-        if use_gpu and torch.cuda.is_available():
-            flair.device = torch.device("cuda:0")
+        if use_gpu:
+            if torch.cuda.is_available():
+                flair.device = torch.device("cuda:0")
+            else:
+                print("[WARN] Flair GPU angefordert, aber torch.cuda.is_available() ist False. Nutze CPU.")
         self._sentence_cls = Sentence
         self._tagger = SequenceTagger.load(model_name)
 
