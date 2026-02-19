@@ -63,6 +63,8 @@ $env:FORCE_RECREATE_VENV='1'
 
 Danach in PyCharm als Interpreter **`.venv\Scripts\python.exe`** auswählen (nicht globales `Python39`).
 
+Das Skript nutzt unter Windows bevorzugt `py -3.11`, fällt aber auf `py -3` bzw. `python` zurück, falls 3.11 nicht installiert ist.
+
 ### Manuell
 
 ```bash

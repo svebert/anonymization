@@ -2,18 +2,34 @@ $ErrorActionPreference = 'Stop'
 
 function Get-PythonCommand {
     if (Get-Command py -ErrorAction SilentlyContinue) {
-        return @('py', '-3.11')
+        try {
+            & py -3.11 -c "import sys" | Out-Null
+            return @{ Exe = 'py'; PrefixArgs = @('-3.11') }
+        } catch {
+            Write-Host 'Hinweis: `py -3.11` nicht verfügbar, versuche Python Launcher Fallback.'
+        }
+
+        try {
+            & py -3 -c "import sys" | Out-Null
+            return @{ Exe = 'py'; PrefixArgs = @('-3') }
+        } catch {
+            Write-Host 'Hinweis: Python Launcher (`py`) gefunden, aber kein passender 3.x Interpreter auswählbar.'
+        }
     }
 
     if (Get-Command python -ErrorAction SilentlyContinue) {
-        return @('python')
+        return @{ Exe = 'python'; PrefixArgs = @() }
     }
 
     throw 'Kein Python gefunden. Installiere Python 3.10+ und stelle sicher, dass `py` oder `python` in PATH ist.'
 }
 
-function Get-PythonVersion([string[]]$PythonCmd) {
-    $version = (& $PythonCmd @('-c', "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")).Trim()
+function Invoke-Python([hashtable]$PythonCmd, [string[]]$Args) {
+    & $PythonCmd.Exe @($PythonCmd.PrefixArgs + $Args)
+}
+
+function Get-PythonVersion([hashtable]$PythonCmd) {
+    $version = (Invoke-Python -PythonCmd $PythonCmd -Args @('-c', "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")).Trim()
     if (-not $version) {
         throw 'Konnte Python-Version nicht ermitteln.'
     }
@@ -45,8 +61,8 @@ Remove-VenvIfRequested
 
 if (-not (Test-Path .venv\Scripts\python.exe)) {
     Write-Host "Erstelle virtuelle Umgebung mit Python $pythonVersion"
-    & $pythonCmd @('-m', 'venv', '.venv')
-}
+    Invoke-Python -PythonCmd $pythonCmd -Args @('-m', 'venv', '.venv')
+
 
 .\.venv\Scripts\Activate.ps1
 
