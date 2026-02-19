@@ -48,6 +48,22 @@ INSTALL_GPU=1 TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121 ./scri
 $env:INSTALL_GPU='1'; $env:TORCH_CUDA_INDEX_URL='https://download.pytorch.org/whl/cu121'; ./scripts/install_windows.ps1
 ```
 
+
+#### Typische Windows-Fehler (PyCharm/PowerShell)
+
+Wenn in der Ausgabe so etwas wie `Python 3.9`, `requires-python >=3.10`, `dataclass(..., slots=True)` oder NumPy-Dateien mit `cp311` bei einem `cp39`-Interpreter auftauchen, ist die virtuelle Umgebung mit der falschen Python-Version erstellt worden.
+
+Empfohlener Fix:
+
+```powershell
+# im Projektroot
+$env:FORCE_RECREATE_VENV='1'
+./scripts/install_windows.ps1
+```
+
+Danach in PyCharm als Interpreter **`.venv\Scripts\python.exe`** auswählen (nicht globales `Python39`).
+Das Skript nutzt unter Windows bevorzugt `py -3.11`, fällt aber auf `py -3` bzw. `python` zurück, falls 3.11 nicht installiert ist.
+
 ### Manuell
 
 ```bash
