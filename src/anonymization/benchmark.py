@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from anonymization.engines.base import AnonymizationEngine
@@ -47,21 +48,33 @@ def _score(pred: list[EntitySpan], gold: list[EntitySpan]) -> tuple[float, float
     return precision, recall, f1
 
 
-def run_performance_benchmark(engines: list[AnonymizationEngine], n_texts: int = 250) -> list[EngineMetrics]:
+def run_performance_benchmark(
+    engines: list[AnonymizationEngine],
+    n_texts: int = 250,
+    progress_callback: Callable[[str, int, int, int, int], None] | None = None,
+) -> list[EngineMetrics]:
     generator = GermanPIITextGenerator()
     samples = generator.generate_batch(n_texts, min_words=10, max_words=100)
 
     metrics: list[EngineMetrics] = []
-    for engine in engines:
+    total_engines = len(engines)
+
+    for engine_idx, engine in enumerate(engines, start=1):
+        if progress_callback is not None:
+            progress_callback(engine.name, engine_idx, total_engines, 0, n_texts)
+
         t0 = time.perf_counter()
         p_sum = r_sum = f_sum = 0.0
 
-        for sample in samples:
+        for text_idx, sample in enumerate(samples, start=1):
             result = engine.anonymize(sample.text)
             p, r, f1 = _score(result.entities, sample.entities)
             p_sum += p
             r_sum += r
             f_sum += f1
+
+            if progress_callback is not None:
+                progress_callback(engine.name, engine_idx, total_engines, text_idx, n_texts)
 
         runtime = time.perf_counter() - t0
         metrics.append(

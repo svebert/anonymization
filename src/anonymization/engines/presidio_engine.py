@@ -11,11 +11,15 @@ class PresidioEngine(AnonymizationEngine):
         from presidio_analyzer import AnalyzerEngine
         from presidio_anonymizer import AnonymizerEngine
 
-        self._analyzer = AnalyzerEngine()
+        self._analyzer = AnalyzerEngine(supported_languages=["de", "en"])
         self._anonymizer = AnonymizerEngine()
 
     def anonymize(self, text: str) -> AnonymizationResult:
-        results = self._analyzer.analyze(text=text, language="de")
+        try:
+            results = self._analyzer.analyze(text=text, language="de")
+        except ValueError:
+            # Presidio ships mostly EN recognizers by default; fallback avoids benchmark crashes.
+            results = self._analyzer.analyze(text=text, language="en")
         entities = [
             EntitySpan(start=r.start, end=r.end, label=r.entity_type, text=text[r.start : r.end])
             for r in results
@@ -32,7 +36,9 @@ class PresidioEngine(AnonymizationEngine):
             return EngineInfo(
                 name=PresidioEngine.name,
                 available=True,
-                reason="Presidio importierbar; deutsche Erkennung hängt von NLP-Engine/Modellen ab",
+                reason=(
+                    "Presidio importierbar; verwendet DE falls verfügbar, sonst Fallback auf EN-Recognizer"
+                ),
             )
         except Exception as exc:
             return EngineInfo(name=PresidioEngine.name, available=False, reason=str(exc))

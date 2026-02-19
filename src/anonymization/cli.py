@@ -8,6 +8,17 @@ from anonymization.benchmark import run_performance_benchmark
 from anonymization.registry import build_available_engines, probe_engines
 
 
+def _print_progress(engine: str, engine_idx: int, total_engines: int, done: int, total: int) -> None:
+    if done == 0:
+        print(f"\n[Engine {engine_idx}/{total_engines}] {engine} gestartet")
+        return
+
+    should_print = done in {1, total} or done % 10 == 0
+    if should_print:
+        pct = (done / total) * 100 if total else 100.0
+        print(f"  - {engine}: {done:4d}/{total} Texte ({pct:5.1f}%)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="PII-Anonymisierungsbenchmark")
     parser.add_argument("--texts", type=int, default=250, help="Anzahl generierter Texte")
@@ -26,7 +37,7 @@ def main() -> None:
         return
 
     print(f"\nBenchmark läuft mit {len(engines)} Engines und {args.texts} Texten...")
-    rows = run_performance_benchmark(engines, n_texts=args.texts)
+    rows = run_performance_benchmark(engines, n_texts=args.texts, progress_callback=_print_progress)
 
     if args.json:
         print(json.dumps([asdict(r) for r in rows], indent=2, ensure_ascii=False))

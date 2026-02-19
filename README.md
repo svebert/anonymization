@@ -86,14 +86,16 @@ Damit lassen sie sich robust per Regex finden.
 ## Benchmark ausführen
 
 ```bash
-PYTHONPATH=src python -m anonymization.cli --texts 250
+python -m anonymization.cli --texts 250
 ```
 
 JSON-Ausgabe:
 
 ```bash
-PYTHONPATH=src python -m anonymization.cli --texts 250 --json
+python -m anonymization.cli --texts 250 --json
 ```
+
+Hinweis für Windows: Der Aufruf funktioniert direkt aus dem Projekt-Root, sofern du das Paket wie oben mit `pip install -e .[dev]` (optional mit Extras) installiert hast.
 
 ## Metriken
 
