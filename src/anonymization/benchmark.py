@@ -20,6 +20,21 @@ class EngineMetrics:
     f1: float
 
 
+@dataclass(slots=True)
+class SampleBenchmarkResult:
+    input_text: str
+    anonymized_text: str
+    precision: float
+    recall: float
+    f1: float
+
+
+@dataclass(slots=True)
+class EngineBenchmarkResult:
+    metrics: EngineMetrics
+    samples: list[SampleBenchmarkResult]
+
+
 def _overlap(a: EntitySpan, b: EntitySpan) -> int:
     return max(0, min(a.end, b.end) - max(a.start, b.start))
 
@@ -54,10 +69,23 @@ def run_performance_benchmark(
     n_texts: int = 250,
     progress_callback: Callable[[str, int, int, int, int], None] | None = None,
 ) -> list[EngineMetrics]:
+    detailed_rows = run_performance_benchmark_detailed(
+        engines=engines,
+        n_texts=n_texts,
+        progress_callback=progress_callback,
+    )
+    return [row.metrics for row in detailed_rows]
+
+
+def run_performance_benchmark_detailed(
+    engines: list[AnonymizationEngine],
+    n_texts: int = 250,
+    progress_callback: Callable[[str, int, int, int, int], None] | None = None,
+) -> list[EngineBenchmarkResult]:
     generator = GermanPIITextGenerator()
     samples = generator.generate_batch(n_texts, min_words=10, max_words=100)
 
-    metrics: list[EngineMetrics] = []
+    results: list[EngineBenchmarkResult] = []
     total_engines = len(engines)
 
     for engine_idx, engine in enumerate(engines, start=1):
@@ -66,6 +94,7 @@ def run_performance_benchmark(
 
         t0 = time.perf_counter()
         p_sum = r_sum = f_sum = 0.0
+        sample_results: list[SampleBenchmarkResult] = []
 
         for text_idx, sample in enumerate(samples, start=1):
             result = engine.anonymize(sample.text)
@@ -73,21 +102,29 @@ def run_performance_benchmark(
             p_sum += p
             r_sum += r
             f_sum += f1
+            sample_results.append(
+                SampleBenchmarkResult(
+                    input_text=sample.text,
+                    anonymized_text=result.anonymized_text,
+                    precision=p,
+                    recall=r,
+                    f1=f1,
+                )
+            )
 
             if progress_callback is not None:
                 progress_callback(engine.name, engine_idx, total_engines, text_idx, n_texts)
 
         runtime = time.perf_counter() - t0
-        metrics.append(
-            EngineMetrics(
-                engine=engine.name,
-                runtime_sec=runtime,
-                runtime_per_text_ms=(runtime / n_texts * 1000) if n_texts else 0.0,
-                texts=n_texts,
-                precision=p_sum / n_texts,
-                recall=r_sum / n_texts,
-                f1=f_sum / n_texts,
-            )
+        metrics = EngineMetrics(
+            engine=engine.name,
+            runtime_sec=runtime,
+            runtime_per_text_ms=(runtime / n_texts * 1000) if n_texts else 0.0,
+            texts=n_texts,
+            precision=p_sum / n_texts,
+            recall=r_sum / n_texts,
+            f1=f_sum / n_texts,
         )
+        results.append(EngineBenchmarkResult(metrics=metrics, samples=sample_results))
 
-    return sorted(metrics, key=lambda x: x.runtime_sec)
+    return sorted(results, key=lambda x: x.metrics.runtime_sec)
