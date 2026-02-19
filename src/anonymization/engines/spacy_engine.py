@@ -8,10 +8,12 @@ class SpacyEngine(AnonymizationEngine):
     name = "spacy_de"
     MODEL_NAME = "de_core_news_sm"
 
-    def __init__(self, model: str = MODEL_NAME) -> None:
+    def __init__(self, model: str = MODEL_NAME, use_gpu: bool = False) -> None:
         import spacy
 
         self._model_name = model
+        if use_gpu:
+            spacy.prefer_gpu()
         self._nlp = spacy.load(self._model_name)
 
     def anonymize(self, text: str) -> AnonymizationResult:
@@ -25,6 +27,11 @@ class SpacyEngine(AnonymizationEngine):
             import spacy
 
             spacy.load(SpacyEngine.MODEL_NAME)
-            return EngineInfo(name=SpacyEngine.name, available=True, reason=f"spaCy + {SpacyEngine.MODEL_NAME} verfügbar")
+            return EngineInfo(
+                name=SpacyEngine.name,
+                available=True,
+                reason=f"spaCy + {SpacyEngine.MODEL_NAME} verfügbar",
+                supports_gpu=spacy.prefer_gpu(),
+            )
         except Exception as exc:
             return EngineInfo(name=SpacyEngine.name, available=False, reason=str(exc))

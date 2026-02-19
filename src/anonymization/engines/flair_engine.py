@@ -7,10 +7,14 @@ from anonymization.models import AnonymizationResult, EntitySpan
 class FlairEngine(AnonymizationEngine):
     name = "flair_ner_de"
 
-    def __init__(self, model_name: str = "flair/ner-german-large") -> None:
+    def __init__(self, model_name: str = "flair/ner-german-large", use_gpu: bool = False) -> None:
+        import flair
+        import torch
         from flair.data import Sentence
         from flair.models import SequenceTagger
 
+        if use_gpu and torch.cuda.is_available():
+            flair.device = torch.device("cuda:0")
         self._sentence_cls = Sentence
         self._tagger = SequenceTagger.load(model_name)
 
