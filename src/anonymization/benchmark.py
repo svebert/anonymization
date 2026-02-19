@@ -69,12 +69,43 @@ def run_performance_benchmark(
     n_texts: int = 250,
     progress_callback: Callable[[str, int, int, int, int], None] | None = None,
 ) -> list[EngineMetrics]:
-    detailed_rows = run_performance_benchmark_detailed(
-        engines=engines,
-        n_texts=n_texts,
-        progress_callback=progress_callback,
-    )
-    return [row.metrics for row in detailed_rows]
+    generator = GermanPIITextGenerator()
+    samples = generator.generate_batch(n_texts, min_words=10, max_words=100)
+
+    rows: list[EngineMetrics] = []
+    total_engines = len(engines)
+
+    for engine_idx, engine in enumerate(engines, start=1):
+        if progress_callback is not None:
+            progress_callback(engine.name, engine_idx, total_engines, 0, n_texts)
+
+        t0 = time.perf_counter()
+        p_sum = r_sum = f_sum = 0.0
+
+        for text_idx, sample in enumerate(samples, start=1):
+            result = engine.anonymize(sample.text)
+            p, r, f1 = _score(result.entities, sample.entities)
+            p_sum += p
+            r_sum += r
+            f_sum += f1
+
+            if progress_callback is not None:
+                progress_callback(engine.name, engine_idx, total_engines, text_idx, n_texts)
+
+        runtime = time.perf_counter() - t0
+        rows.append(
+            EngineMetrics(
+                engine=engine.name,
+                runtime_sec=runtime,
+                runtime_per_text_ms=(runtime / n_texts * 1000) if n_texts else 0.0,
+                texts=n_texts,
+                precision=p_sum / n_texts,
+                recall=r_sum / n_texts,
+                f1=f_sum / n_texts,
+            )
+        )
+
+    return sorted(rows, key=lambda x: x.runtime_sec)
 
 
 def run_performance_benchmark_detailed(

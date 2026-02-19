@@ -15,6 +15,18 @@ def test_benchmark_runs_for_single_engine() -> None:
     assert 0 <= rows[0].f1 <= 1
 
 
+def test_benchmark_summary_does_not_build_detailed_rows(monkeypatch) -> None:
+    def _fail(*args, **kwargs):
+        raise AssertionError("run_performance_benchmark_detailed should not be called")
+
+    monkeypatch.setattr("anonymization.benchmark.run_performance_benchmark_detailed", _fail)
+
+    rows = run_performance_benchmark([RegexBaselineEngine()], n_texts=2)
+
+    assert len(rows) == 1
+    assert rows[0].texts == 2
+
+
 def test_benchmark_detailed_contains_samples() -> None:
     rows = run_performance_benchmark_detailed([RegexBaselineEngine()], n_texts=3)
     assert len(rows) == 1
