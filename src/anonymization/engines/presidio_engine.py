@@ -1,16 +1,24 @@
 from __future__ import annotations
 
-from anonymization.engines.base import AnonymizationEngine, EngineInfo
+from anonymization.engines.base import AnonymizationEngine, EngineInfo, apply_mask
 from anonymization.models import AnonymizationResult, EntitySpan
 
 
 class PresidioEngine(AnonymizationEngine):
     name = "presidio"
+    ENTITY_LABEL_MAPPING = {
+        "PERSON": "PERSON",
+        "LOCATION": "ADDRESS",
+        "DATE_TIME": "DATE",
+        "ORGANIZATION": "ORG",
+        "PHONE_NUMBER": "PHONE",
+        "EMAIL_ADDRESS": "EMAIL",
+        "IBAN_CODE": "IBAN",
+    }
 
     def __init__(self, use_gpu: bool = False) -> None:
         from presidio_analyzer import AnalyzerEngine
         from presidio_analyzer.nlp_engine import NlpEngineProvider
-        from presidio_anonymizer import AnonymizerEngine
 
         nlp_configuration = {
             "nlp_engine_name": "spacy",
@@ -29,7 +37,6 @@ class PresidioEngine(AnonymizationEngine):
         provider = NlpEngineProvider(nlp_configuration=nlp_configuration)
         nlp_engine = provider.create_engine()
         self._analyzer = AnalyzerEngine(nlp_engine=nlp_engine, supported_languages=["de", "en"])
-        self._anonymizer = AnonymizerEngine()
 
     def anonymize(self, text: str) -> AnonymizationResult:
         try:
@@ -38,11 +45,15 @@ class PresidioEngine(AnonymizationEngine):
             # Fallback to EN if DE model/recognizers are not available.
             results = self._analyzer.analyze(text=text, language="en")
         entities = [
-            EntitySpan(start=r.start, end=r.end, label=r.entity_type, text=text[r.start : r.end])
+            EntitySpan(
+                start=r.start,
+                end=r.end,
+                label=self.ENTITY_LABEL_MAPPING.get(r.entity_type, r.entity_type),
+                text=text[r.start : r.end],
+            )
             for r in results
         ]
-        anonymized_result = self._anonymizer.anonymize(text=text, analyzer_results=results)
-        return AnonymizationResult(text, anonymized_result.text, entities, self.name)
+        return AnonymizationResult(text, apply_mask(text, entities), entities, self.name)
 
     @staticmethod
     def info() -> EngineInfo:
