@@ -94,10 +94,8 @@ def main() -> None:
     engines = _select_engines(gpu_mode=args.gpu, single_engine=args.engine)
     if not engines:
         if args.engine:
-            print(f"Keine verfügbare Engine mit Namen '{args.engine}'.")
-        else:
-            print("Keine Engine verfügbar.")
-        return
+            raise SystemExit(f"Keine verfügbare Engine mit Namen '{args.engine}'.")
+        raise SystemExit("Keine Engine verfügbar.")
 
     single_text_mode = args.text is not None or args.textfile_in is not None
     if single_text_mode:

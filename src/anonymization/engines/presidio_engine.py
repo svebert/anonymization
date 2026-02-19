@@ -51,9 +51,7 @@ class PresidioEngine(AnonymizationEngine):
     def info() -> EngineInfo:
         try:
             import presidio_analyzer  # noqa: F401
-            import presidio_anonymizer  # noqa: F401
-
-            import spacy
+            from thinc.util import has_gpu
 
             return EngineInfo(
                 name=PresidioEngine.name,
@@ -61,7 +59,7 @@ class PresidioEngine(AnonymizationEngine):
                 reason=(
                     "Presidio importierbar; nutzt spaCy-Modelle für DE/EN (Fallback auf EN bei fehlender DE-Unterstützung)"
                 ),
-                supports_gpu=spacy.prefer_gpu(),
+                supports_gpu=has_gpu(),
             )
         except Exception as exc:
             return EngineInfo(name=PresidioEngine.name, available=False, reason=str(exc))
