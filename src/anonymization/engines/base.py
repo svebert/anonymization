@@ -75,8 +75,13 @@ CANONICAL_LABEL_MAPPING = {
 
 COMMON_PATTERNS = {
     "EMAIL": re.compile(r"\b[\w.%-]+@[\w.-]+\.[A-Za-z]{2,}\b"),
-    "PHONE": re.compile(r"(?:\+49|0)\s?(?:\(?\d{2,5}\)?[\s/-]?)?\d(?:[\s/-]?\d){5,}"),
-    "DATE": re.compile(r"\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b"),
+    "DATE": re.compile(
+        r"\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2}|\d{1,2}\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s\d{2,4})\b",
+        re.IGNORECASE,
+    ),
+    "PHONE": re.compile(
+        r"(?!\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b)(?:\+49|0)\s?(?:\(?\d{2,5}\)?[\s/-]?)?\d(?:[\s/-]?\d){5,}"
+    ),
 }
 
 
