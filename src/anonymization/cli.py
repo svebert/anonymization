@@ -1,0 +1,42 @@
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import asdict
+
+from anonymization.benchmark import run_performance_benchmark
+from anonymization.registry import build_available_engines, probe_engines
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="PII-Anonymisierungsbenchmark")
+    parser.add_argument("--texts", type=int, default=250, help="Anzahl generierter Texte")
+    parser.add_argument("--json", action="store_true", help="JSON statt Tabelle")
+    args = parser.parse_args()
+
+    print("== Engine Probe ==")
+    for info in probe_engines():
+        status = "OK" if info.available else "SKIP"
+        gpu = "GPU" if info.supports_gpu else "CPU"
+        print(f"[{status}] {info.name:15s} ({gpu}) - {info.reason}")
+
+    engines = build_available_engines()
+    if not engines:
+        print("Keine Engine verfügbar.")
+        return
+
+    print(f"\nBenchmark läuft mit {len(engines)} Engines und {args.texts} Texten...")
+    rows = run_performance_benchmark(engines, n_texts=args.texts)
+
+    if args.json:
+        print(json.dumps([asdict(r) for r in rows], indent=2, ensure_ascii=False))
+        return
+
+    print("\n== Results ==")
+    print(f"{'engine':16s} {'runtime_s':>10s} {'precision':>10s} {'recall':>10s} {'f1':>10s}")
+    for row in rows:
+        print(f"{row.engine:16s} {row.runtime_sec:10.3f} {row.precision:10.3f} {row.recall:10.3f} {row.f1:10.3f}")
+
+
+if __name__ == "__main__":
+    main()

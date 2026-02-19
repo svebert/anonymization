@@ -1,0 +1,15 @@
+version: '3.9'
+services:
+  tide:
+    image: susom/tide:latest
+    container_name: anonymization-tide
+    ports:
+      - "8088:8080"
+    restart: unless-stopped
+
+  philter:
+    image: philterd/philter:latest
+    container_name: anonymization-philter
+    ports:
+      - "8089:8080"
+    restart: unless-stopped
