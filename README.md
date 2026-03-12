@@ -201,3 +201,22 @@ python -c "import torch; from flair import device; print('cuda:', torch.cuda.is_
 ```
 
 Wenn `torch.cuda.is_available()` `False` liefert, prüfe NVIDIA-Treiber, CUDA-Toolkit/Runtime und ob die installierte Torch-Version zur CUDA-Version passt.
+
+## Embedding-Privacy-Experimente (Deutsch)
+
+Für die angefragten Embedding/Decoding-Experimente gibt es eine dedizierte Pipeline:
+
+- Testdaten (10 deutsche Texte mit Namen, Adressen, Kreditkarten, Telefonen, Versicherungsnummern): `data/pii_test_texts_de.csv`
+- Pipeline-Skript: `python -m anonymization.embedding_experiments`
+- Ergebnis-Readme: `EMBEDDING_EXPERIMENT_README.md`
+- Ergebnis-CSV: `artifacts/embedding_experiment_results.csv`
+- GitHub Action: `.github/workflows/embedding-privacy-experiments.yml`
+
+Die Action führt vier Verfahren aus:
+1. Baseline (encode/decode ohne Rauschen)
+2. Encode + Decode mit `epsilon=0.5`
+3. Encode + Decode mit `epsilon=2`
+4. Encode + Decode mit `epsilon=5`
+
+Zusätzlich werden Startzeit, Endzeit und gesamte Pipeline-Laufzeit protokolliert.
+Bei Epsilon-Experimenten wird der jeweilige Originaltext beim kNN-Decoding ausgeschlossen, damit starke Perturbationen nicht trivial zum identischen Self-Match führen.

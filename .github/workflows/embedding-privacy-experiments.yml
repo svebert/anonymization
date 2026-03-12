@@ -1,0 +1,54 @@
+name: Embedding Privacy Experiments
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "src/anonymization/embedding_experiments.py"
+      - "data/pii_test_texts_de.csv"
+      - ".github/workflows/embedding-privacy-experiments.yml"
+
+jobs:
+  run-experiments:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install "sentence-transformers>=3.0" || true
+
+      - name: Run embedding experiments
+        run: |
+          python -m anonymization.embedding_experiments \
+            --input-csv data/pii_test_texts_de.csv \
+            --output-markdown EMBEDDING_EXPERIMENT_README.md \
+            --output-results-csv artifacts/embedding_experiment_results.csv \
+            --limit 10
+
+      - name: Upload results artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: embedding-privacy-results
+          path: |
+            EMBEDDING_EXPERIMENT_README.md
+            artifacts/embedding_experiment_results.csv
+
+      - name: Append summary
+        run: |
+          echo "## Embedding Privacy Experiments" >> "$GITHUB_STEP_SUMMARY"
+          cat EMBEDDING_EXPERIMENT_README.md >> "$GITHUB_STEP_SUMMARY"
